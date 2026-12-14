@@ -1,0 +1,70 @@
+# Guardrail configuration
+# -----------------------
+# Every threshold and severity lives here, not in code, so they can be tuned
+# with the business without a code change (and every change shows up in git history).
+#
+# severity:
+#   BLOCK -> the month cannot be submitted until someone fixes the cause.
+#            Any BLOCK makes the pipeline exit with code 1.
+#   WARN  -> the month can be submitted only after a named person reviews and signs off.
+#
+# Starting values below are sensible defaults for a synthetic demo. With a real
+# client they would be tuned on 12-24 months of accepted historical submissions.
+
+reporting:
+  months: ["2025-01", "2025-02", "2025-03", "2025-04", "2025-05", "2025-06",
+           "2025-07", "2025-08", "2025-09", "2025-10", "2025-11", "2025-12"]
+
+checks:
+  row_count_reconciliation:
+    enabled: true
+    severity: BLOCK
+    # Source and submission are cut at the same adjudication month, so they should match exactly.
+    tolerance_pct: 0.0
+
+  paid_amount_reconciliation:
+    enabled: true
+    severity: BLOCK
+    # Compared on BOTH net paid (voids are negative) and gross paid (absolute value),
+    # because offsetting errors can cancel out in a net total.
+    tolerance_pct: 0.01
+
+  eligibility_mix_psi:
+    enabled: true
+    severity: BLOCK
+    # Population Stability Index of the claim mix by eligibility category,
+    # compared with the average of recent months that passed this check.
+    # Common rule of thumb: < 0.10 stable, 0.10-0.25 investigate, > 0.25 significant shift.
+    warn_threshold: 0.10
+    block_threshold: 0.25
+    baseline_months: 3
+
+  reference_join_coverage:
+    enabled: true
+    severity: BLOCK
+    # Share of claims whose provider is missing from that month's provider reference.
+    # Unmatched claims are kept, labeled UNAVAILABLE and written to an exceptions file.
+    max_unavailable_pct: 0.5
+
+  duplicate_claims:
+    enabled: true
+    severity: BLOCK
+    # Business key of a claim transaction. Voids and replacements carry their own
+    # claim_version, so legitimate adjustments are never counted as duplicates.
+    key_columns: [claim_id, claim_version]
+    max_duplicate_rows: 0
+
+  categorical_drift:
+    enabled: true
+    severity: WARN
+    # A general check, not written for any specific defect: every low-cardinality
+    # text column in the submission is compared with recent months.
+    psi_threshold: 0.20
+    baseline_months: 3
+    max_cardinality: 100
+    # A category that held at least this share of rows recently but is now gone
+    # is flagged (a classic sign of a dropped join or a broken code mapping).
+    missing_category_min_share: 0.005
+    # Identifier and time columns change by design every month, so they are excluded.
+    exclude_columns: [report_month, service_month]
+    exclude_suffixes: ["_id"]

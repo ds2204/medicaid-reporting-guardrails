@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+data/
+out/
+reports/clean_run/
+reports/scale_run/
+reports/exceptions/**/.*.crc
+test-results.xml
+spark-warehouse/
+metastore_db/
+derby.log
+.DS_Store

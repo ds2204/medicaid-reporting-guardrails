@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test-and-gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PYTHONPATH: src
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Java (Spark runs on the JVM)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Unit and integration tests
+        run: pytest --junitxml=test-results.xml
+
+      - name: "Gate: clean data must be approved (exit 0)"
+        run: |
+          python -m guardrails.generate --out data/clean --no-defects
+          python -m guardrails.pipeline --data data/clean --output out/clean
+
+      - name: "Gate: data with planted defects must be blocked (exit 1)"
+        run: |
+          python -m guardrails.generate --out data/demo
+          set +e
+          python -m guardrails.pipeline --data data/demo --output out/demo
+          code=$?
+          set -e
+          echo "pipeline exit code: $code"
+          test "$code" -eq 1
+
+      - name: Upload report and audit log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: guardrail-report
+          path: |
+            out/demo/guardrail_report.html
+            out/demo/guardrail_summary.png
+            out/demo/run_summary.json
+            out/demo/audit/
+            test-results.xml

@@ -1,0 +1,59 @@
+{
+  "run_id": "20261214T233137Z-d4319d",
+  "overall_status": "BLOCK",
+  "exit_code": 1,
+  "headline": "Row-count checks alone caught 2 of 3 planted defects. Layered guardrails caught 3 of 3, with 0 false alarms on normal months.",
+  "blocked_months": [
+    "2025-03",
+    "2025-07",
+    "2025-10"
+  ],
+  "warned_months": [
+    "2025-03",
+    "2025-07"
+  ],
+  "score": {
+    "planted_defects": 3,
+    "row_count_only_caught": 2,
+    "guardrails_caught": 3,
+    "defects": [
+      {
+        "id": "a",
+        "month": "2025-03",
+        "name": "Eligibility code-mapping change",
+        "summary": "Most ADULT_EXPANSION members relabeled as DISABLED; counts and dollars unchanged.",
+        "caught_by": [
+          "eligibility_mix_psi",
+          "categorical_drift"
+        ]
+      },
+      {
+        "id": "b",
+        "month": "2025-07",
+        "name": "Provider reference missing a county",
+        "summary": "Inner join silently drops county C017's claims.",
+        "caught_by": [
+          "row_count_reconciliation",
+          "paid_amount_reconciliation",
+          "reference_join_coverage",
+          "categorical_drift"
+        ]
+      },
+      {
+        "id": "c",
+        "month": "2025-10",
+        "name": "Retried load appended twice",
+        "summary": "Batch B07 loaded twice.",
+        "caught_by": [
+          "row_count_reconciliation",
+          "paid_amount_reconciliation",
+          "duplicate_claims"
+        ]
+      }
+    ],
+    "false_alarms": [],
+    "months_evaluated": 12
+  },
+  "runtime_seconds": 24.3,
+  "submission_rows": 130381
+}

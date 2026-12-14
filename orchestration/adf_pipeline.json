@@ -1,0 +1,77 @@
+{
+  "name": "pl_medicaid_monthly_submission_guardrails",
+  "properties": {
+    "description": "ILLUSTRATIVE ONLY: designed to port to, not run in this repo. Flow: ingest source claims -> run Spark guardrails on Databricks -> if the guardrail job fails (exit 1 = BLOCK, exit 2 = pipeline error) alert the team and stop; otherwise approve the submission extract. WARN results exit 0 and are routed to a reviewer for sign-off before the extract is sent.",
+    "parameters": {
+      "reportMonth": { "type": "String" },
+      "alertWebhookUrl": { "type": "String" }
+    },
+    "activities": [
+      {
+        "name": "Ingest_Source_Claims",
+        "type": "Copy",
+        "description": "Land the month's source claims as Parquet in the lake (staging).",
+        "inputs": [ { "referenceName": "ds_source_claims", "type": "DatasetReference" } ],
+        "outputs": [ { "referenceName": "ds_lake_source_claims_parquet", "type": "DatasetReference" } ],
+        "typeProperties": {
+          "source": { "type": "SqlServerSource" },
+          "sink": { "type": "ParquetSink" }
+        },
+        "policy": { "retry": 2, "retryIntervalInSeconds": 300, "timeout": "0.02:00:00" }
+      },
+      {
+        "name": "Run_Spark_Guardrails",
+        "type": "DatabricksSparkPython",
+        "description": "Runs python -m guardrails.pipeline. A non-zero exit fails this activity.",
+        "dependsOn": [ { "activity": "Ingest_Source_Claims", "dependencyConditions": [ "Succeeded" ] } ],
+        "linkedServiceName": { "referenceName": "ls_databricks_jobs", "type": "LinkedServiceReference" },
+        "typeProperties": {
+          "pythonFile": "dbfs:/guardrails/run_guardrails.py",
+          "parameters": [
+            "--data", "abfss://staging@lake.dfs.core.windows.net/medicaid/@{pipeline().parameters.reportMonth}",
+            "--config", "dbfs:/guardrails/config/guardrails.yaml",
+            "--output", "abfss://audit@lake.dfs.core.windows.net/guardrails/@{pipeline().RunId}"
+          ]
+        },
+        "policy": { "retry": 0, "timeout": "0.01:00:00" }
+      },
+      {
+        "name": "Alert_Team",
+        "type": "WebActivity",
+        "description": "Post a short, actionable alert (one per run, not one per check) to the team channel.",
+        "dependsOn": [ { "activity": "Run_Spark_Guardrails", "dependencyConditions": [ "Failed" ] } ],
+        "typeProperties": {
+          "url": "@pipeline().parameters.alertWebhookUrl",
+          "method": "POST",
+          "body": {
+            "title": "Medicaid submission blocked: @{pipeline().parameters.reportMonth}",
+            "text": "Guardrails stopped this submission. Open the run report and follow docs/RUNBOOK.md for the failed check.",
+            "runId": "@{pipeline().RunId}"
+          }
+        }
+      },
+      {
+        "name": "Stop_Submission",
+        "type": "Fail",
+        "dependsOn": [ { "activity": "Alert_Team", "dependencyConditions": [ "Completed" ] } ],
+        "typeProperties": {
+          "message": "Guardrail BLOCK or pipeline error. Submission extract was not approved.",
+          "errorCode": "GUARDRAIL_BLOCK"
+        }
+      },
+      {
+        "name": "Approve_Submission_Extract",
+        "type": "Copy",
+        "description": "Promote the validated extract to the outbound submission area.",
+        "dependsOn": [ { "activity": "Run_Spark_Guardrails", "dependencyConditions": [ "Succeeded" ] } ],
+        "inputs": [ { "referenceName": "ds_validated_extract_parquet", "type": "DatasetReference" } ],
+        "outputs": [ { "referenceName": "ds_outbound_submission", "type": "DatasetReference" } ],
+        "typeProperties": {
+          "source": { "type": "ParquetSource" },
+          "sink": { "type": "ParquetSink" }
+        }
+      }
+    ],
+    "annotations": [ "illustrative", "synthetic-data-demo" ]
+  }
+}

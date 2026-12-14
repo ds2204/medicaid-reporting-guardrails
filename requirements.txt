@@ -1,0 +1,9 @@
+# Python 3.11, Java 11+ (Spark runs on the JVM)
+pyspark==3.5.3
+py4j==0.10.9.7
+pandas==2.2.3
+numpy==1.26.4
+pyarrow==17.0.0
+PyYAML==6.0.2
+matplotlib==3.9.2
+pytest==8.3.3
