@@ -1,0 +1,38 @@
+name: Publish report
+
+# Publishes reports/guardrail_report.html as the GitHub Pages site,
+# so the latest committed run report can be opened in a browser.
+on:
+  push:
+    branches: [main]
+    paths: ["reports/**", ".github/workflows/pages.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build site from the committed report
+        run: |
+          mkdir -p _site
+          cp reports/guardrail_report.html _site/index.html
+          cp reports/guardrail_summary.png _site/
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4

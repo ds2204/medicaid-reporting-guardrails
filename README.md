@@ -22,7 +22,7 @@ caught **3 of 3**, with **0 false alarms** on the 9 normal months. The one row c
 missed is the most dangerous kind: in March every row and every dollar matched, but the
 expansion group's share dropped from 26% to 7% because members were relabeled as disabled.
 
-Full report: [`reports/guardrail_report.html`](reports/guardrail_report.html) (download and open in a browser).
+**[Open the full report in your browser →](https://ds2204.github.io/medicaid-reporting-guardrails/)** (source: [`reports/guardrail_report.html`](reports/guardrail_report.html))
 
 ---
 
