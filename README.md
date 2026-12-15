@@ -23,6 +23,7 @@ hides three realistic mistakes, and checks whether the usual safety check catche
 caught **3 of 3**, with **0 false alarms** on the 9 normal months. The one row counts
 missed is the most dangerous kind: in March every row and every dollar matched, but the
 expansion group's share dropped from 26% to 7% because members were relabeled as disabled.
+The same checks ran on about 5M claims in 72 seconds on a 2-core machine.
 
 **[Open the full report in your browser →](https://ds2204.github.io/medicaid-reporting-guardrails/)** (source: [`reports/guardrail_report.html`](reports/guardrail_report.html))
 
@@ -68,8 +69,8 @@ The three planted defects, and the normal noise every check must ignore:
 | Month | Defect | What a row count sees |
 |---|---|---|
 | March | A code-mapping change relabels most expansion members as disabled | Nothing. Counts and dollars match. |
-| July | Provider reference refresh misses one county; an inner join drops its claims | 202 fewer rows |
-| October | A retried load appends one batch twice | 1,000 extra rows |
+| July | Provider reference refresh misses one county; an inner join drops its claims | 202 fewer rows ($43,286 missing) |
+| October | A retried load appends one batch twice | 1,000 extra rows ($297,014 double-counted) |
 
 Normal noise in every month: seasonal volume, late-arriving claims, voids and replacements,
 and a slowly growing expansion population.
@@ -122,8 +123,8 @@ business on real history. Trusted data comes first; any analytics or AI built la
   tune them with the client on 12-24 months of accepted submissions before enabling any BLOCK.
 - The ported folders (Teradata, Snowpark, ADF, Informatica) are not run here. I have not
   used those tools in production; they show how I would carry the same logic over.
-- The extract is a simplified claims table, not a T-MSIS file. It was inspired by state
-  Medicaid reporting work, and all data is synthetic.
+- The extract is a simplified claims table, not a T-MSIS file. It was inspired by how state
+  Medicaid reporting works, and all data is synthetic.
 
 ## Repo layout
 
