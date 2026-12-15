@@ -1,5 +1,7 @@
 # Medicaid Reporting Guardrails
 
+[![CI](https://github.com/ds2204/medicaid-reporting-guardrails/actions/workflows/ci.yml/badge.svg)](https://github.com/ds2204/medicaid-reporting-guardrails/actions/workflows/ci.yml)
+
 **Catching the data errors that pass every row count.**
 
 What I love doing is finding data that *looks* right but isn't. In my research work, a
